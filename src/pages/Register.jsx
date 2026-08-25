@@ -39,8 +39,19 @@ export default function Register() {
             <input className="input" name="email" type="email" value={form.email} onChange={onChange} required />
           </div>
           <div className="field">
-            <label>Contraseña (mín. 6)</label>
-            <input className="input" name="password" type="password" minLength={6} value={form.password} onChange={onChange} required />
+            <label>Contraseña</label>
+            <input
+              className="input"
+              name="password"
+              type="password"
+              minLength={8}
+              pattern="(?=.*[A-Za-z])(?=.*\d).{8,}"
+              title="Mínimo 8 caracteres, con al menos una letra y un número"
+              value={form.password}
+              onChange={onChange}
+              required
+            />
+            <p className="muted" style={{ marginTop: "6px" }}>Mínimo 8 caracteres, con al menos una letra y un número.</p>
           </div>
           <div className="field">
             <label>Rol</label>
