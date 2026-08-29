@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useFetch } from "../hooks/useFetch";
 import { useAuth } from "../context/AuthContext";
 import client from "../api/client";
@@ -10,8 +10,10 @@ export default function Dependents() {
   const { user } = useAuth();
   const { data, loading, error, refetch } = useFetch("/dependientes");
   const [form, setForm] = useState(emptyForm);
+  const [foto, setFoto] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const fileRef = useRef();
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -19,8 +21,14 @@ export default function Dependents() {
     e.preventDefault();
     setSaving(true);
     try {
-      await client.post("/dependientes", { ...form, edad: Number(form.edad) || undefined });
+      // Envío por form-data para poder adjuntar la foto (Cloudinary).
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => { if (v !== "") fd.append(k, v); });
+      if (foto) fd.append("foto", foto);
+      await client.post("/dependientes", fd);
       setForm(emptyForm);
+      setFoto(null);
+      if (fileRef.current) fileRef.current.value = "";
       setShowForm(false);
       refetch();
     } finally {
@@ -54,6 +62,10 @@ export default function Dependents() {
             <div className="field"><label>Ciudad</label><input className="input" name="ciudad" value={form.ciudad} onChange={onChange} /></div>
           </div>
           <div className="field"><label>Notas</label><input className="input" name="notas" value={form.notas} onChange={onChange} /></div>
+          <div className="field">
+            <label>Foto (opcional)</label>
+            <input className="input" ref={fileRef} type="file" accept="image/*" onChange={(e) => setFoto(e.target.files[0] || null)} />
+          </div>
           <button className="btn" disabled={saving}>{saving ? "Guardando…" : "Guardar"}</button>
         </form>
       )}
@@ -61,6 +73,13 @@ export default function Dependents() {
       <div className="grid grid-2">
         {data.map((d) => (
           <div className="card" key={d._id}>
+            {d.foto && (
+              <img
+                src={d.foto}
+                alt={d.nombre}
+                style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover", marginBottom: "var(--space-sm)" }}
+              />
+            )}
             <h2>{d.nombre}</h2>
             <p className="muted">{d.edad} años · {d.ciudad}</p>
             <p style={{ margin: "var(--space-sm) 0" }}>{d.notas}</p>
